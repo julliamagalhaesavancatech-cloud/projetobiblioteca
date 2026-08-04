@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bibliotech - Sistema Completo de Biblioteca</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+</head>
+<body>
+
+    <header>
+        <div class="header-content">
+            <div>
+                <h1>📚 Bibliotech</h1>
+                <p>Gestão Avançada de Acervo, Leitores e Empréstimos</p>
+            </div>
+            <button id="theme-toggle" class="theme-toggle-btn" type="button" aria-label="Alternar Tema">
+                🌙 Modo Escuro
+            </button>
+        </div>
+    </header>
+
+    <main class="container">
+        
+        <section class="dashboard-container">
+            <div class="chart-card">
+                <h2>Visão Geral do Acervo</h2>
+                <div class="chart-wrapper">
+                    <canvas id="booksChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="stats-summary">
+                <div class="stat-item total">
+                    <span>Total de Livros</span>
+                    <strong id="stat-total">0</strong>
+                </div>
+                <div class="stat-item disponivel">
+                    <span>Disponíveis</span>
+                    <strong id="stat-disponiveis">0</strong>
+                </div>
+                <div class="stat-item emprestado">
+                    <span>Emprestados</span>
+                    <strong id="stat-emprestados">0</strong>
+                </div>
+                <div class="stat-item atrasado">
+                    <span>Em Atraso</span>
+                    <strong id="stat-atrasados">0</strong>
+                </div>
+            </div>
+        </section>
+
+        <nav class="nav-tabs">
+            <button type="button" class="tab-btn active" data-tab="tab-books">📖 Acervo e Empréstimos</button>
+            <button type="button" class="tab-btn" data-tab="tab-readers">👤 Cadastro de Leitores</button>
+            <button type="button" class="tab-btn" data-tab="tab-history">📜 Histórico de Empréstimos</button>
+        </nav>
+
+        <div id="tab-books" class="tab-content active">
+            <section class="form-container">
+                <h2 id="form-title">Cadastrar Novo Livro</h2>
+                
+                <div class="isbn-lookup-box">
+                    <label for="isbn-input">🔍 Buscar dados por ISBN ou Leitor de Código de Barras:</label>
+                    <div class="isbn-row">
+                        <input type="text" id="isbn-input" placeholder="Ex: 9788535902778">
+                        <button type="button" id="btn-scan-barcode" class="btn btn-barcode-default">📷 Escanear Código de Barras</button>
+                        <button type="button" id="btn-isbn-search" class="btn btn-secondary">Buscar ISBN</button>
+                    </div>
+
+                    <div id="barcode-scanner-container" style="display: none; margin-top: 15px;">
+                        <div id="interactive-reader"></div>
+                    </div>
+                </div>
+
+                <form id="book-form">
+                    <input type="hidden" id="book-id">
+
+                    <div class="form-row">
+                        <div class="form-group flex-2">
+                            <label for="title">Título</label>
+                            <input type="text" id="title" required placeholder="Ex: Dom Casmurro">
+                        </div>
+                        <div class="form-group flex-2">
+                            <label for="author">Autor</label>
+                            <input type="text" id="author" required placeholder="Ex: Machado de Assis">
+                        </div>
+                        <div class="form-group flex-1">
+                            <label for="year">Ano</label>
+                            <input type="number" id="year" required min="1000" max="2099" placeholder="1899">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group flex-1">
+                            <label for="status">Status</label>
+                            <select id="status" required>
+                                <option value="Disponível">Disponível</option>
+                                <option value="Emprestado">Emprestado</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group flex-2 borrow-field" style="display: none;">
+                            <label for="borrower-id">Leitor / Aluno</label>
+                            <select id="borrower-id">
+                                <option value="">Selecione um leitor...</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group flex-1 borrow-field" style="display: none;">
+                            <label for="due-date">Data de Devolução</label>
+                            <input type="date" id="due-date">
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" id="btn-save" class="btn btn-primary">Salvar Livro</button>
+                        <button type="button" id="btn-cancel" class="btn btn-secondary" style="display: none;">Cancelar</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="table-container">
+                <div class="table-header-flex">
+                    <h2>Acervo de Livros</h2>
+                    <button type="button" id="btn-export-csv" class="btn btn-secondary">📥 Exportar CSV</button>
+                </div>
+                
+                <div class="toolbar">
+                    <input type="text" id="search-input" placeholder="🔍 Pesquisar por título, autor ou leitor...">
+                    
+                    <div class="filter-buttons">
+                        <button type="button" class="btn-filter active" data-filter="all">Todos</button>
+                        <button type="button" class="btn-filter" data-filter="Disponível">Disponíveis</button>
+                        <button type="button" class="btn-filter" data-filter="Emprestado">Emprestados</button>
+                        <button type="button" class="btn-filter" data-filter="Atrasado">Em Atraso</button>
+                    </div>
+
+                    <div class="sort-buttons">
+                        <button type="button" id="sort-title" class="btn-sort">Ordenar por Título</button>
+                        <button type="button" id="sort-year" class="btn-sort">Ordenar por Ano</button>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Título</th>
+                                <th>Autor</th>
+                                <th>Ano</th>
+                                <th>Status</th>
+                                <th>Leitor Atual</th>
+                                <th>Devolução</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="books-list"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div id="tab-readers" class="tab-content">
+            <section class="form-container">
+                <h2>Cadastrar Novo Leitor</h2>
+                <form id="reader-form">
+                    <div class="form-row">
+                        <div class="form-group flex-2">
+                            <label for="reader-name">Nome Completo</label>
+                            <input type="text" id="reader-name" required placeholder="Ex: Ana Silva">
+                        </div>
+                        <div class="form-group flex-1">
+                            <label for="reader-class">Turma / Cargo</label>
+                            <input type="text" id="reader-class" required placeholder="Ex: 3º Ano B">
+                        </div>
+                        <div class="form-group flex-1">
+                            <label for="reader-contact">E-mail / Tel</label>
+                            <input type="text" id="reader-contact" required placeholder="ana@escola.com">
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Cadastrar Leitor</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="table-container">
+                <h2>Leitores Cadastrados</h2>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>Turma/Cargo</th>
+                                <th>Contato</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="readers-list"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div id="tab-history" class="tab-content">
+            <section class="table-container">
+                <h2>Histórico de Devoluções e Empréstimos</h2>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Livro</th>
+                                <th>Leitor</th>
+                                <th>Data Empréstimo</th>
+                                <th>Data Devolução Real</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-list"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <div vw class="enabled">
+        <div vw-access-button class="active"></div>
+        <div vw-plugin-wrapper>
+            <div class="vw-plugin-top-wrapper"></div>
+        </div>
+    </div>
+    <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+    <script>
+        new window.VLibras.Widget('https://vlibras.gov.br/app');
+    </script>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>
